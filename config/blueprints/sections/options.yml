@@ -1,0 +1,51 @@
+type: fields
+fields:
+  onOfficeOptionsHeadline:
+    type: headline
+    label:
+      *: hksagentur.onoffice.blueprint.options.headline
+  onOfficeApiVersion:
+    type: text
+    label:
+      *: hksagentur.onoffice.blueprint.options.apiVersion
+    icon: split
+    default: latest
+    font: monospace
+    pattern: ^latest|stable|\d{4}-\d{2}$
+    width: 1/3
+    counter: false
+  onOfficeApiKey:
+    type: text
+    label:
+      *: hksagentur.onoffice.blueprint.options.apiKey
+    icon: key
+    font: monospace
+    width: 1/3
+    counter: false
+  onOfficeApiSecret:
+    type: text
+    label:
+      *: hksagentur.onoffice.blueprint.options.apiSecret
+    icon: lock
+    font: monospace
+    width: 1/3
+    counter: false
+  onOfficeCacheKey:
+    type: text
+    label:
+      *: hksagentur.onoffice.blueprint.options.cacheKey
+    icon: tag
+    font: monospace
+    default: api
+    width: 1/2
+    counter: false
+  onOfficeCacheDuration:
+    type: number
+    label:
+      *: hksagentur.onoffice.blueprint.options.cacheDuration
+    icon: clock
+    min: 0
+    step: 1
+    default: 3600
+    width: 1/2
+    after: s

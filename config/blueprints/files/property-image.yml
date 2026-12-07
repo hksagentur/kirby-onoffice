@@ -1,0 +1,35 @@
+title:
+  *: hksagentur.onoffice.blueprint.propertyImage.title
+
+icon: image
+
+image:
+  ratio: 3/2
+  cover: true
+
+accept:
+  type: image
+
+focus: false
+
+options:
+  changeName: false
+  changeTemplate: false
+  update: false
+  replace: false
+  delete: false
+
+fields:
+  propertyImageId:
+    type: text
+    label:
+      *: hksagentur.onoffice.blueprint.propertyImage.id
+    counter: false
+    translate: false
+  propertyImageType:
+    type: select
+    label:
+      *: hksagentur.onoffice.blueprint.propertyImage.type
+    options:
+      type: query
+      query: file.siblings.pluck('propertyImageType')

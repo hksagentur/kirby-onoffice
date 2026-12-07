@@ -1,0 +1,67 @@
+title:
+  *: hksagentur.onoffice.blueprint.properties.title
+
+icon: home
+
+status:
+  draft: true
+  listed: true
+
+buttons:
+  open: true
+  preview: true
+  languages: true
+  settings: true
+  status: true
+  clearCache:
+    text:
+      *: hksagentur.onoffice.actions.clearCache.text
+    dialog: onoffice/clear-cache
+    icon: refresh
+    theme: notice
+
+tabs:
+  content:
+    label:
+      *: hksagentur.onoffice.blueprint.properties.content
+    icon: home
+    sections:
+      items:
+        type: pages
+        label:
+          *: hksagentur.onoffice.blueprint.properties.items
+        template: onoffice-property
+        layout: table
+        create: false
+        sortable: false
+        limit: 500
+        sortBy: onOfficeId desc
+        columns:
+          id:
+            label:
+              *: hksagentur.onoffice.blueprint.property.onOfficeId
+            width: 1/12
+            align: right
+            value: '{{ page.onOfficeId }}'
+          locality:
+            label:
+              *: hksagentur.onoffice.blueprint.property.locality
+            width: 2/12
+          kind:
+            type: bubbles
+            label:
+              *: hksagentur.onoffice.blueprint.property.kind
+            width: 2/12
+            value: '{{ page.kind }}'
+          updated:
+            type: date
+            label:
+              *: hksagentur.onoffice.blueprint.property.updated
+            display: 'DD.MM.YYYY HH:mm'
+            width: 2/12
+  settings:
+    label:
+      *: hksagentur.onoffice.blueprint.properties.settings
+    icon: settings
+    sections:
+      options: sections/onoffice-options

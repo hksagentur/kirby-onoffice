@@ -1,0 +1,9 @@
+type: pages
+label:
+  *: hksagentur.onoffice.blueprint.propertyPages.label
+layout: list
+template: onoffice-property
+text: "{{ page.title }}"
+info: "{{ page.kind }}"
+sortBy: onOfficeId desc
+create: false

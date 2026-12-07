@@ -1,0 +1,12 @@
+type: files
+label:
+  *: hksagentur.onoffice.blueprint.propertyFiles.label
+query: page.documents
+template: onoffice-property-file
+layout: cards
+size: small
+text: "{{ file.filename }}"
+info: "{{ file.propertyFileType }}"
+sortBy: propertyFilePosition asc
+create: false
+sortable: false

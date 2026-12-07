@@ -1,0 +1,132 @@
+title:
+  *: hksagentur.onoffice.blueprint.property.title
+
+icon: home
+
+num: '{{ page.created.toDate("Ymd") }}'
+
+image:
+  query: page.coverImage
+  ratio: 4/3
+  cover: true
+
+status:
+  draft: true
+  listed: true
+
+options:
+  create: false
+  update: false
+  delete: false
+  duplicate: false
+  move: false
+  changeTitle: false
+  changeSlug: false
+  changeStatus: false
+  changeTemplate: false
+
+tabs:
+  content:
+    label:
+      *: hksagentur.onoffice.blueprint.property.content
+    icon: home
+    columns:
+      main:
+        width: 2/3
+        fields:
+          onOfficeId:
+            type: text
+            label:
+              *: hksagentur.onoffice.blueprint.property.onOfficeId
+            counter: false
+            translate: false
+          usageType:
+            type: select
+            label:
+              *: hksagentur.onoffice.blueprint.property.usageType
+            options:
+              type: query
+              query: page.siblings.pluck('usageType')
+          kind:
+            type: select
+            label:
+              *: hksagentur.onoffice.blueprint.property.kind
+            options:
+              type: query
+              query: page.siblings.pluck('kind')
+          lineDescription:
+            type: line
+          description:
+            type: writer
+            label:
+              *: hksagentur.onoffice.blueprint.property.description
+          lineAddress:
+            type: line
+          streetAddress:
+            type: text
+            label:
+              *: hksagentur.onoffice.blueprint.property.streetAddress
+            counter: false
+          postalCode:
+            type: text
+            label:
+              *: hksagentur.onoffice.blueprint.property.postalCode
+            width: 1/3
+            counter: false
+          locality:
+            type: text
+            label:
+              *: hksagentur.onoffice.blueprint.property.locality
+            width: 2/3
+            counter: false
+          latitude:
+            type: text
+            label:
+              *: hksagentur.onoffice.blueprint.property.latitude
+            width: 1/2
+            counter: false
+            translate: false
+            pattern: ^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?)$
+          longitude:
+            type: text
+            label:
+              *: hksagentur.onoffice.blueprint.property.longitude
+            width: 1/2
+            counter: false
+            translate: false
+            pattern: ^[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$
+      sidebar:
+        width: 1/3
+        sections:
+          coverImage:
+            type: files
+            label:
+              *: hksagentur.onoffice.blueprint.property.coverImage
+            query: page.coverImages
+            template: onoffice-property-image
+            layout: cards
+            size: full
+            text: "{{ file.filename }}"
+            info: "{{ file.propertyImageName }}"
+            create: false
+            sortable: false
+          meta:
+            type: fields
+            fields:
+              created:
+                type: date
+                label:
+                  *: hksagentur.onoffice.blueprint.property.created
+                time: true
+              updated:
+                type: date
+                label:
+                  *: hksagentur.onoffice.blueprint.property.updated
+                time: true
+  media:
+    label:
+      *: hksagentur.onoffice.blueprint.property.media
+    icon: image
+    sections:
+      images: @hksagentur/onoffice/sections/property-images
+      documents: @hksagentur/onoffice/sections/property-files

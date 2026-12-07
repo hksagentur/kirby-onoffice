@@ -1,0 +1,52 @@
+{
+  "name": "hksagentur/kirby-onoffice",
+  "description": "API integration for onOffice a digital solution for property marketing",
+  "type": "kirby-plugin",
+  "license": "ISC",
+  "authors": [
+    {
+      "name": "Daniel Weidner",
+      "email": "d.weidner@hks-agentur.de",
+      "homepage": "https://hks-agentur.de"
+    }
+  ],
+  "autoload": {
+    "psr-4": {
+      "Hks\\OnOffice\\": "src/"
+    }
+  },
+  "require": {
+    "php": ">=8.2.0",
+    "getkirby/cms": ">=5.0 <6.0",
+    "onoffice/sdk": "^0.2",
+    "getkirby/composer-installer": "^1.2"
+  },
+  "require-dev": {
+    "laravel/pint": "^1.27",
+    "vimeo/psalm": "^6.15",
+    "phpmd/phpmd": "^2.15"
+  },
+  "config": {
+    "optimize-autoloader": true,
+    "allow-plugins": {
+      "getkirby/composer-installer": true
+    }
+  },
+  "scripts": {
+    "analyze": [
+      "@analyze:composer",
+      "@analyze:psalm",
+      "@analyze:phpmd",
+      "@analyze:pint"
+    ],
+    "analyze:composer": "composer validate --strict",
+    "analyze:psalm": "psalm",
+    "analyze:phpmd": "php -d error_reporting='E_ALL & ~E_DEPRECATED' vendor/bin/phpmd . ansi phpmd.xml.dist --exclude 'vendor/*'",
+    "analyze:pint": "pint --verbose --test",
+    "format": "pint --verbose"
+  },
+  "extra": {
+    "installer-name": "onoffice",
+    "kirby-cms-path": false
+  }
+}
