@@ -68,6 +68,15 @@ class PropertyField extends Field
         return $formatter;
     }
 
+    public function or(mixed $fallback = null): static
+    {
+        if ($fallback instanceof Field && ! $fallback instanceof self) {
+            $fallback = $fallback->value();
+        }
+
+        return parent::or($fallback);
+    }
+
     protected function formatterByKey(?string $key): Formatter|string|null
     {
         if (! $key) {
