@@ -1,32 +1,27 @@
 <?php
 
-use Hks\OnOffice\Text\ListingText;
+use Hks\OnOffice\Text\ListingProse;
+use Hks\OnOffice\Text\ListingTitle;
 use Kirby\Cms\App;
 use Kirby\Content\Field;
 
 return [
-    'listingText' => function (Field $field, string|array $options = []): Field {
-        $kirby = App::instance();
-
-        $options = match (true) {
-            is_string($options) => ['format' => $options],
-            default => $options,
-        };
-
-        $text = $kirby->apply('hksagentur.onoffice.listingtext:before', [
+    'toListingTitle' => function (Field $field, array $options = []): ListingTitle {
+        $text = App::instance()->apply('hksagentur.onoffice.listingtitle:before', [
             'text' => (string) $field->value(),
             'field' => $field,
             'options' => $options,
         ], 'text');
 
-        $text = (new ListingText($options))->parse($text);
-
-        $field->value = $kirby->apply('hksagentur.onoffice.listingtext:after', [
-            'text' => $text,
+        return ListingTitle::parse($text, $options);
+    },
+    'toListingProse' => function (Field $field, array $options = []): ListingProse {
+        $text = App::instance()->apply('hksagentur.onoffice.listingprose:before', [
+            'text' => (string) $field->value(),
             'field' => $field,
             'options' => $options,
         ], 'text');
 
-        return $field;
+        return ListingProse::parse($text, $options);
     },
 ];

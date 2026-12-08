@@ -109,34 +109,52 @@ Image types take their labels from the translations `hksagentur.onoffice.propert
 
 ### Listing text
 
-Property listings mark up their titles by convention: `|` separates the title from additions, `*…*` emphasises words. Neither onOffice nor the portals document this; it is a habit of agents. The field method `listingText()` removes the markup and fills a format for Kirby's `Str::template()` with these placeholders:
+Agents mark up property listings by convention. Neither onOffice nor the portals document it:
 
-| Placeholder | Contains |
-| --- | --- |
-| `{{ text }}` | The whole text: title and subtitle joined by `separator` (default format) |
-| `{{ title }}` | The first part that isn't empty |
-| `{{ subtitle }}` | The parts after it, joined by `glue` |
-| `{{ parts.0 }}`, `{{ parts.1 }}` … | Each part; use `{{ parts.2 ?: "" }}` for one that may be missing |
+- `|` separates a title from its additions,
+- `*…*` emphasises words (only pairs around words: `*Neubau*`, not `20*30 m`),
+- blank lines separate paragraphs and lines starting with `-`, `–`, `•` or `*` and a space list things.
 
-Only pairs of asterisks around words are removed (`*Neubau*`, not `20*30 m`), whitespace is collapsed and empty parts are dropped. A title `*Neubau* freistehendes Einfamilienhaus | hintere Bebauung` gives:
+`ListingMarkup` holds these rules. Two field methods read a field by them.
+
+`toListingTitle()` returns a `ListingTitle` for a title. Its parts are plain text without markup, with whitespace collapsed and empty parts dropped; escape them like any other text. A title `*Neubau* freistehendes Einfamilienhaus | hintere Bebauung` gives:
 
 ```php
-<?= $page->title()->listingText()->esc() ?>                 // Neubau freistehendes Einfamilienhaus – hintere Bebauung
-<?= $page->title()->listingText('{{ title }}')->esc() ?>    // Neubau freistehendes Einfamilienhaus
-<?= $page->title()->listingText([
-    'format' => '<strong>{{ title }}</strong>{< subtitle ? "<br>" : "" >}{{ subtitle }}',
-    'html' => true,
-]) ?>
+<?php $title = $page->title()->toListingTitle() ?>
+
+<?= esc($title) ?>              // Neubau freistehendes Einfamilienhaus – hintere Bebauung
+<?= esc($title->title()) ?>     // Neubau freistehendes Einfamilienhaus
+<?= esc($title->subtitle()) ?>  // hintere Bebauung
 ```
 
-A string is the format, an array the options: `format`, `separator` (`' – '`, between title and subtitle), `glue` (`', '`, between the parts of the subtitle) and `html`. Without `html` the result is plain text and needs escaping like any field; `Str::template()` then also resolves `{ … }` and `{< … >}` in the format. With `html` the format is HTML (`Str::safeTemplate()`): `{{ … }}` is escaped, `{< … >}` is not, so use the latter only for literals of the format. A misspelt placeholder stays in the output.
+`text()` joins title and subtitle with `separator` (`' – '`), and so does the title as a string; `subtitle()` joins the parts after the first with `glue` (`', '`), and `parts()` returns all of them. Both are options: `toListingTitle(['separator' => ': '])`.
 
-Before and after parsing it runs the hooks `hksagentur.onoffice.listingtext:before` and `:after` with `$text`, `$field` and `$options`, so a site can handle its own markup:
+`toListingProse()` returns a `ListingProse` for a long text such as `objektbeschreibung`, `ausstatt_beschr` or `lage`. Its HTML has paragraphs, unordered lists and `<em>`; everything else is escaped, so HTML or KirbyTags written in onOffice never reach the page and it can be printed as it is:
+
+```php
+<?php if (($description = $page->objektbeschreibung()->toListingProse())->isNotEmpty()) : ?>
+    <div class="prose">
+        <?= $description ?>
+    </div>
+<?php endif ?>
+```
+
+```text
+Highlights der Lage:                       <p>Highlights der Lage:</p>
+                                           <ul>
+- Ruhige Wohnlage                    →         <li>Ruhige Wohnlage</li>
+- *Gute* Infrastruktur                         <li><em>Gute</em> Infrastruktur</li>
+                                           </ul>
+```
+
+Single line breaks inside a paragraph become spaces, since agents often put each sentence on a line of its own; the option `breaks` keeps them as `<br>` (`toListingProse(['breaks' => true])`). A list item needs a space after its marker, so `-20 % Rabatt` stays text.
+
+Before parsing, the methods run the hooks `hksagentur.onoffice.listingtitle:before` and `hksagentur.onoffice.listingprose:before` with `$text`, `$field` and `$options`, so a site can handle its own markup:
 
 ```php
 'hooks' => [
     // drop a leading `*Neubau*`
-    'hksagentur.onoffice.listingtext:before' => function (string $text) {
+    'hksagentur.onoffice.listingtitle:before' => function (string $text) {
         return preg_replace('/^\s*\*Neubau\*\s*/iu', '', $text);
     },
 ],
