@@ -3,6 +3,7 @@
 namespace Hks\OnOffice\Cms\Concerns;
 
 use Hks\OnOffice\Http\RemoteImage;
+use Hks\OnOffice\Image\VirtualImage;
 use Kirby\Cache\Cache;
 use Kirby\Cms\File;
 use Kirby\Cms\FileVersion;
@@ -16,7 +17,10 @@ trait IsVirtualImage
     public function __construct(array $props)
     {
         if (isset($props['width'], $props['height'])) {
-            $this->setDimensions(new Dimensions($props['width'], $props['height']));
+            $this->setDimensions(new Dimensions(
+                $props['width'],
+                $props['height'],
+            ));
         }
 
         parent::__construct($props);
@@ -37,35 +41,27 @@ trait IsVirtualImage
         return $this->dimensions ??= $this->fetchDimensions();
     }
 
-    public function setDimensions(Dimensions $dimensions): static
+    public function thumb(array|string|null $options = null): FileVersion|File|Asset
     {
-        $this->dimensions = $dimensions;
-
         return $this;
     }
 
-    public function width(): int
+    protected function assetFactory(array|string $props = []): VirtualImage
     {
-        return $this->dimensions()->width();
+        if (is_string($props)) {
+            $props = ['root' => $props];
+        }
+
+        return new VirtualImage([
+            ...$props,
+            'model' => $props['model'] ?? $this,
+        ]);
     }
 
-    public function height(): int
+    protected function setDimensions(Dimensions $dimensions): static
     {
-        return $this->dimensions()->height();
-    }
+        $this->dimensions = $dimensions;
 
-    public function ratio(): float
-    {
-        return $this->dimensions()->ratio();
-    }
-
-    public function orientation(): string|false
-    {
-        return $this->dimensions()->orientation();
-    }
-
-    public function thumb(array|string|null $options = null): FileVersion|File|Asset
-    {
         return $this;
     }
 

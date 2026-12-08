@@ -2,8 +2,7 @@
 
 namespace Hks\OnOffice\Data;
 
-use Hks\OnOffice\Cms\PropertyImage as PropertyImageFile;
-use Hks\OnOffice\Cms\PropertyPage;
+use Hks\OnOffice\Cms\PropertyImage as PropertyImageModel;
 use Kirby\Filesystem\F;
 use Kirby\Toolkit\Date;
 
@@ -93,18 +92,19 @@ readonly class PropertyImage extends DataObject
         ];
     }
 
-    public function toFile(?PropertyPage $parent = null): PropertyImageFile
+    public function toFile(array $props = []): PropertyImageModel
     {
-        return new PropertyImageFile([
+        return new PropertyImageModel([
             'template' => 'onoffice-property-image',
+            'onOfficeId' => $this->id,
             'filename' => $this->filename(),
             'url' => $this->url(),
-            'parent' => $parent,
             'modified' => $this->modified?->getTimestamp(),
             'content' => [
                 'uuid' => $this->uuid(),
                 ...$this->toArray(),
             ],
+            ...$props,
         ]);
     }
 }

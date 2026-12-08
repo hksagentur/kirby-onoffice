@@ -4,6 +4,7 @@ namespace Hks\OnOffice\Api;
 
 use Hks\OnOffice\Api\Contracts\Action;
 use Hks\OnOffice\Api\Contracts\IdentifiableAction;
+use Hks\OnOffice\Api\Contracts\PaginatableAction;
 use Kirby\Cache\Cache;
 use Kirby\Cms\App;
 use onOffice\SDK\onOfficeSDK;
@@ -74,6 +75,11 @@ class Client
         }
 
         return new Response($data, $action);
+    }
+
+    public function paginate(PaginatableAction $action, int $perPage = PaginatableAction::MAX_LIMIT): Paginator
+    {
+        return new Paginator($this, $action, $perPage);
     }
 
     protected function generateKey(Action $action): string

@@ -8,7 +8,7 @@ use Kirby\Toolkit\Collection;
 /**
  * @extends Collection<Property>
  */
-class PropertyCollection extends Collection
+class Properties extends Collection
 {
     public function archived(): static
     {

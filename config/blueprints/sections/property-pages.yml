@@ -4,6 +4,6 @@ label:
 layout: list
 template: onoffice-property
 text: "{{ page.title }}"
-info: "{{ page.kind }}"
+info: "{{ page.objektart }}"
 sortBy: onOfficeId desc
 create: false

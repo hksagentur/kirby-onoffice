@@ -2,13 +2,16 @@
 
 namespace Hks\OnOffice\Cms;
 
+use Hks\OnOffice\Api\Actions\GetFieldDefinitionsAction;
 use Hks\OnOffice\Api\Actions\GetPropertyImagesAction;
 use Hks\OnOffice\Api\Actions\ReadPropertiesAction;
 use Hks\OnOffice\Api\Client;
+use Hks\OnOffice\Api\Contracts\PaginatableAction;
+use Hks\OnOffice\Data\FieldDefinition;
+use Hks\OnOffice\Data\FieldDefinitions;
 use Hks\OnOffice\Data\Property;
-use Hks\OnOffice\Data\PropertyCollection;
-use Hks\OnOffice\Data\PropertyImageCollection;
-use Hks\OnOffice\Data\PropertyImageType;
+use Hks\OnOffice\Data\Properties;
+use Hks\OnOffice\Data\PropertyImages;
 use Hks\OnOffice\Data\PropertyStatus;
 use Kirby\Cms\Page;
 use Kirby\Cms\Pages;
@@ -21,6 +24,41 @@ use Kirby\Toolkit\Obj;
 class PropertiesPage extends Page
 {
     protected ?Client $client = null;
+    protected ?FieldDefinitions $fieldDefinitions = null;
+
+    public function apiVersion(): string
+    {
+        return $this->content()->onOfficeApiVersion()->or(
+            $this->onOfficePluginOption('api.version', 'latest')
+        )->value();
+    }
+
+    #[BlockCollectionAccess]
+    public function apiCredentials(): Obj
+    {
+        return new Obj([
+            'key' => $this->content()->onOfficeApiKey()->or(
+                $this->onOfficePluginOption('api.credentials.key')
+            )->value(),
+            'secret' => $this->content()->onOfficeApiSecret()->or(
+                $this->onOfficePluginOption('api.credentials.secret')
+            )->value(),
+        ]);
+    }
+
+    public function cacheKey(): string
+    {
+        return $this->content()->onOfficeCacheKey()->or(
+            $this->onOfficePluginOption('cache.key', 'api')
+        )->value();
+    }
+
+    public function cacheDuration(): int
+    {
+        return $this->content()->onOfficeCacheDuration()->or(
+            $this->onOfficePluginOption('cache.duration', 3600)
+        )->toInt();
+    }
 
     public function client(): Client
     {
@@ -57,52 +95,71 @@ class PropertiesPage extends Page
 
         $images = $this->fetchImages([
             'properties' => $properties->pluck('id'),
-            'categories' => PropertyImageType::TitleImage,
         ]);
 
         return $this->childrenAndDrafts = $this->newPages($properties->map(
             fn (Property $property) => $this->newPage(
                 $property,
-                $images->get($property->id) ?? new PropertyImageCollection(),
+                $images->get($property->id) ?? new PropertyImages(),
             )
         ));
     }
 
-    public function apiVersion(): string
+    public function hasFieldDefinitions(): bool
     {
-        return $this->content()->onOfficeApiVersion()->or(
-            $this->onOfficePluginOption('api.version', 'latest')
-        )->value();
+        return $this->fieldDefinitions()->isNotEmpty();
     }
 
-    #[BlockCollectionAccess]
-    public function apiCredentials(): Obj
+    public function fieldDefinitions(): FieldDefinitions
     {
-        return new Obj([
-            'key' => $this->content()->onOfficeApiKey()->or(
-                $this->onOfficePluginOption('api.credentials.key')
-            )->value(),
-            'secret' => $this->content()->onOfficeApiSecret()->or(
-                $this->onOfficePluginOption('api.credentials.secret')
-            )->value(),
-        ]);
+        return $this->fieldDefinitions ??= $this->fetchFieldDefinitions();
     }
 
-    public function cacheKey(): string
+    public function hasFieldDefinition(string $key): bool
     {
-        return $this->content()->onOfficeCacheKey()->or(
-            $this->onOfficePluginOption('cache.key', 'api')
-        )->value();
+        return $this->fieldDefinition($key) !== null;
     }
 
-    public function cacheDuration(): int
+    public function fieldDefinition(string $key): ?FieldDefinition
     {
-        return $this->content()->onOfficeCacheDuration()->or(
-            $this->onOfficePluginOption('cache.duration', 3600)
-        )->toInt();
+        return $this->fieldDefinitions()->get($key);
     }
 
-    public function fetch(array $options = []): PropertyCollection
+    /**
+     * @return string[]
+     */
+    public function requiredFields(): array
+    {
+        return [
+            'Id',
+            'objektnr_extern',
+            'objekttitel',
+            'status',
+            'veroeffentlichen',
+            'erstellt_am',
+        ];
+    }
+
+    /**
+     * @return string[]
+     */
+    public function additionalFields(): array
+    {
+        return $this->onOfficePluginOption('api.fields', []);
+    }
+
+    /**
+     * @return string[]
+     */
+    public function requestedFields(): array
+    {
+        return array_values(array_unique([
+            ...$this->requiredFields(),
+            ...$this->additionalFields(),
+        ]));
+    }
+
+    public function fetch(array $options = []): Properties
     {
         $kirby = $this->kirby();
 
@@ -126,27 +183,51 @@ class PropertiesPage extends Page
 
         return $this->client()->send(
             (new ReadPropertiesAction())
+                ->with($this->requestedFields())
                 ->offset(($options['page'] - 1) * $options['limit'])
                 ->limit($options['limit'])
                 ->where('status', '!=', PropertyStatus::Archived->value())
         )->dto();
     }
 
-    public function fetchAll(array $options = []): PropertyCollection
+    public function fetchAll(array $options = []): Properties
     {
-        return $this->client()->send(
+        $perPage = $options['limit'] ?? PaginatableAction::MAX_LIMIT;
+
+        $pages = $this->client()->paginate(
             (new ReadPropertiesAction())
-                ->limit($options['limit'] ?? ReadPropertiesAction::MAX_LIMIT)
-                ->where('status', '!=', PropertyStatus::Archived->value())
-        )->dto();
+                ->with($this->requestedFields())
+                ->where('status', '!=', PropertyStatus::Archived->value()),
+            $perPage,
+        );
+
+        $properties = [];
+
+        foreach ($pages as $response) {
+            $properties = [
+                ...$properties,
+                ...$response->dto()->values(),
+            ];
+        }
+
+        return new Properties($properties);
     }
 
-    /** @return Collection<PropertyImageCollection> */
+    /** @return Collection<PropertyImages> */
     public function fetchImages(array $options = []): Collection
     {
         return $this->client()->send(
             (new GetPropertyImagesAction($options['properties'] ?? []))
                 ->only($options['categories'] ?? ['*'])
+        )->dto();
+    }
+
+    public function fetchFieldDefinitions(array $options = []): FieldDefinitions
+    {
+        return $this->client()->send(
+            new GetFieldDefinitionsAction(
+                language: $options['language'] ?? $this->onOfficePluginOption('api.language', 'DEU'),
+            )
         )->dto();
     }
 
@@ -156,9 +237,12 @@ class PropertiesPage extends Page
         return new Pages($pages, $this);
     }
 
-    protected function newPage(Property $property, ?PropertyImageCollection $coverImages = null): PropertyPage
+    protected function newPage(Property $property, ?PropertyImages $images = null): PropertyPage
     {
-        return $property->toPage($this)->setCoverImages($coverImages);
+        return $property->toPage([
+            'parent' => $this,
+            'images' => $images,
+        ]);
     }
 
     protected function onOfficePlugin(): Plugin

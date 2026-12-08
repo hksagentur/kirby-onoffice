@@ -39,21 +39,21 @@ tabs:
         columns:
           id:
             label:
-              *: hksagentur.onoffice.blueprint.property.onOfficeId
+              *: hksagentur.onoffice.blueprint.property.id
             width: 1/12
             align: right
             value: '{{ page.onOfficeId }}'
-          locality:
+          ort:
             label:
               *: hksagentur.onoffice.blueprint.property.locality
             width: 2/12
-          kind:
+          objektart:
             type: bubbles
             label:
               *: hksagentur.onoffice.blueprint.property.kind
             width: 2/12
-            value: '{{ page.kind }}'
-          updated:
+            value: '{{ page.objektart }}'
+          geaendert_am:
             type: date
             label:
               *: hksagentur.onoffice.blueprint.property.updated

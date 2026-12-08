@@ -24,6 +24,7 @@ abstract class Action implements ActionContract
         'property' => 'estate',
         'propertyimages' => 'estatepictures',
         'propertyfiles' => 'file',
+        'fielddefinitions' => 'fields',
     ];
 
     public function actionId(): string

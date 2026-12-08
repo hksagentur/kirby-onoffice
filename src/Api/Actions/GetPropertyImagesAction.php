@@ -7,7 +7,7 @@ use Hks\OnOffice\Api\Concerns\HasCategories;
 use Hks\OnOffice\Api\Concerns\HasDimensions;
 use Hks\OnOffice\Api\Response;
 use Hks\OnOffice\Data\PropertyImage;
-use Hks\OnOffice\Data\PropertyImageCollection;
+use Hks\OnOffice\Data\PropertyImages;
 use Kirby\Toolkit\A;
 use Kirby\Toolkit\Collection;
 
@@ -42,7 +42,7 @@ class GetPropertyImagesAction extends Action
     }
 
     /**
-     * @return Collection<PropertyImageCollection>
+     * @return Collection<PropertyImages>
      */
     public function createFromResponse(Response $response): Collection
     {
@@ -62,11 +62,11 @@ class GetPropertyImagesAction extends Action
             ]);
         }
 
-        /** @var array<int, PropertyImageCollection> */
+        /** @var array<int, PropertyImages> */
         $collections = [];
 
         foreach ($this->properties() as $property) {
-            $collections[$property] = new PropertyImageCollection($images[$property] ?? []);
+            $collections[$property] = new PropertyImages($images[$property] ?? []);
         }
 
         return new Collection($collections);

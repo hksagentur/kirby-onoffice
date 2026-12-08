@@ -6,7 +6,7 @@ use Hks\OnOffice\Api\Action;
 use Hks\OnOffice\Api\Contracts\IdentifiableAction;
 use Hks\OnOffice\Api\Response;
 use Hks\OnOffice\Data\PropertyFile;
-use Hks\OnOffice\Data\PropertyFileCollection;
+use Hks\OnOffice\Data\PropertyFiles;
 
 class GetPropertyFilesAction extends Action implements IdentifiableAction
 {
@@ -46,9 +46,9 @@ class GetPropertyFilesAction extends Action implements IdentifiableAction
         ];
     }
 
-    public function createFromResponse(Response $response): PropertyFileCollection
+    public function createFromResponse(Response $response): PropertyFiles
     {
-        return new PropertyFileCollection(array_map(
+        return new PropertyFiles(array_map(
             callback: fn (array $item) => PropertyFile::fromArray([
                 'id' => $item['id'],
                 ...$item['elements'],

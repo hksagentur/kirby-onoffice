@@ -3,7 +3,7 @@ title:
 
 icon: home
 
-num: '{{ page.created.toDate("Ymd") }}'
+num: '{{ page.erstellt_am.toDate("Ymd") }}'
 
 image:
   query: page.coverImage
@@ -34,52 +34,59 @@ tabs:
       main:
         width: 2/3
         fields:
-          onOfficeId:
+          id:
             type: text
             label:
-              *: hksagentur.onoffice.blueprint.property.onOfficeId
+              *: hksagentur.onoffice.blueprint.property.id
             counter: false
             translate: false
-          usageType:
+          objekttyp:
             type: select
             label:
               *: hksagentur.onoffice.blueprint.property.usageType
             options:
               type: query
-              query: page.siblings.pluck('usageType')
-          kind:
+              query: page.siblings.pluck('objekttyp')
+          objektart:
             type: select
             label:
               *: hksagentur.onoffice.blueprint.property.kind
             options:
               type: query
-              query: page.siblings.pluck('kind')
+              query: page.siblings.pluck('objektart')
           lineDescription:
             type: line
-          description:
+          objektbeschreibung:
             type: writer
             label:
               *: hksagentur.onoffice.blueprint.property.description
           lineAddress:
             type: line
-          streetAddress:
+          strasse:
             type: text
             label:
-              *: hksagentur.onoffice.blueprint.property.streetAddress
+              *: hksagentur.onoffice.blueprint.property.street
+            width: 2/3
             counter: false
-          postalCode:
+          hausnummer:
+            type: text
+            label:
+              *: hksagentur.onoffice.blueprint.property.houseNumber
+            width: 1/3
+            counter: false
+          plz:
             type: text
             label:
               *: hksagentur.onoffice.blueprint.property.postalCode
             width: 1/3
             counter: false
-          locality:
+          ort:
             type: text
             label:
               *: hksagentur.onoffice.blueprint.property.locality
             width: 2/3
             counter: false
-          latitude:
+          breitengrad:
             type: text
             label:
               *: hksagentur.onoffice.blueprint.property.latitude
@@ -87,7 +94,7 @@ tabs:
             counter: false
             translate: false
             pattern: ^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?)$
-          longitude:
+          laengengrad:
             type: text
             label:
               *: hksagentur.onoffice.blueprint.property.longitude
@@ -113,12 +120,12 @@ tabs:
           meta:
             type: fields
             fields:
-              created:
+              erstellt_am:
                 type: date
                 label:
                   *: hksagentur.onoffice.blueprint.property.created
                 time: true
-              updated:
+              geaendert_am:
                 type: date
                 label:
                   *: hksagentur.onoffice.blueprint.property.updated

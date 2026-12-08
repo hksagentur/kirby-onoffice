@@ -2,9 +2,8 @@
 
 namespace Hks\OnOffice\Data;
 
-use Hks\OnOffice\Cms\PropertiesPage;
 use Hks\OnOffice\Cms\PropertyPage;
-use Hks\OnOffice\Toolkit\AttributeBag;
+use Kirby\Cms\Page;
 use Kirby\Toolkit\A;
 use Kirby\Toolkit\Date;
 use Kirby\Toolkit\Str;
@@ -14,17 +13,9 @@ readonly class Property extends DataObject
     public function __construct(
         public ?int $id = null,
         public ?string $objectNumber = null,
+        public bool $published = false,
         public ?PropertyStatus $status = null,
-        public ?string $title = null,
-        public ?string $usageType = null,
-        public ?string $kind = null,
-        public ?string $description = null,
-        public ?Address $address = null,
-        public ?float $latitude = null,
-        public ?float $longitude = null,
-        public ?Date $created = null,
-        public ?Date $updated = null,
-        public AttributeBag $extraFields = new AttributeBag(),
+        public PropertyValues $values = new PropertyValues(),
     ) {
     }
 
@@ -33,37 +24,15 @@ readonly class Property extends DataObject
         return new static(
             id: isset($data['Id']) ? (int) $data['Id'] : null,
             objectNumber: $data['objektnr_extern'] ?? null,
-            title: $data['objekttitel'] ?? null,
-            status: Str::toType($data['veroeffentlichen'] ?? '0', 'bool')
-                ? PropertyStatus::tryFrom((int) ($data['status'] ?? 0))
-                : PropertyStatus::Pending,
-            usageType: $data['objekttyp'] ?? null,
-            kind: $data['objektart'] ?? null,
-            description: $data['objektbeschreibung'] ?? null,
-            created: Date::optional($data['erstellt_am'] ?? null),
-            updated: Date::optional($data['geaendert_am'] ?? null),
-            address: Address::fromArray($data),
-            latitude: isset($data['breitengrad']) ? (float) $data['breitengrad'] : null,
-            longitude: isset($data['laengengrad']) ? (float) $data['laengengrad'] : null,
-            extraFields: AttributeBag::fromArray(array_map(static::normalizeExtraField(...), A::without($data, [
-                'Id',
-                'objektnr_extern',
-                'status',
-                'veroeffentlichen',
-                'objekttitel',
-                'objekttyp',
-                'objektart',
-                'objektbeschreibung',
-                'erstellt_am',
-                'geaendert_am',
-                'strasse',
-                'hausnummer',
-                'plz',
-                'ort',
-                'breitengrad',
-                'laengengrad',
-            ]))),
+            published: Str::toType($data['veroeffentlichen'] ?? '0', 'bool'),
+            status: PropertyStatus::of((int) ($data['status'] ?? 0)),
+            values: PropertyValues::fromArray($data),
         );
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->published;
     }
 
     public function isArchived(): bool
@@ -81,62 +50,125 @@ readonly class Property extends DataObject
         return $this->status === PropertyStatus::Active;
     }
 
+    public function id(): ?int
+    {
+        return $this->id;
+    }
+
+    public function objectNumber(): ?string
+    {
+        return $this->objectNumber;
+    }
+
+    public function status(): ?PropertyStatus
+    {
+        return $this->status;
+    }
+
+    public function values(): PropertyValues
+    {
+        return $this->values;
+    }
+
     public function uuid(): string
     {
-        return 'onoffice-property-' . $this->id;
+        return 'onoffice-property-' . $this->id();
+    }
+
+    public function title(): ?string
+    {
+        return $this->values->get('objekttitel');
     }
 
     public function slug(string $separator = '-'): string
     {
         return Str::slug(A::join([
-            $this->title,
-            $this->objectNumber ?? $this->id,
+            $this->title(),
+            $this->objectNumber() ?? $this->id(),
         ], $separator), $separator);
+    }
+
+    public function usageType(): ?string
+    {
+        return $this->values->get('objekttyp');
+    }
+
+    public function kind(): ?string
+    {
+        return $this->values->get('objektart');
+    }
+
+    public function description(): ?string
+    {
+        return $this->values->get('objektbeschreibung');
+    }
+
+    public function address(): Address
+    {
+        return Address::fromArray($this->values->toArray());
+    }
+
+    public function latitude(): ?float
+    {
+        $value = $this->values->get('breitengrad');
+
+        if (! $value) {
+            return null;
+        }
+
+        return (float) $value;
+    }
+
+    public function longitude(): ?float
+    {
+        $value = $this->values->get('laengengrad');
+
+        if (! $value) {
+            return null;
+        }
+
+        return (float) $value;
+    }
+
+    public function created(): ?Date
+    {
+        return Date::optional($this->values->get('erstellt_am'));
+    }
+
+    public function updated(): ?Date
+    {
+        return Date::optional($this->values->get('geaendert_am'));
+    }
+
+    public function field(string $key): string|int|float|array|null
+    {
+        return $this->values->get($key);
     }
 
     public function toArray(): array
     {
         return [
-            'onOfficeId' => $this->id,
+            'id' => $this->id,
             'objectNumber' => $this->objectNumber,
             'status' => $this->status?->value,
-            'title' => $this->title,
-            'usageType' => $this->usageType,
-            'kind' => $this->kind,
-            'description' => $this->description,
-            'streetAddress' => $this->address?->streetAddress,
-            'postalCode' => $this->address?->postalCode,
-            'locality' => $this->address?->locality,
-            'latitude' => $this->latitude,
-            'longitude' => $this->longitude,
-            'created' => $this->created?->format(Date::ATOM),
-            'updated' => $this->updated?->format(Date::ATOM),
+            'published' => $this->published,
+            'values' => $this->values->toArray(),
         ];
     }
 
-    public function toPage(?PropertiesPage $parent = null): PropertyPage
+    public function toPage(array $props = []): PropertyPage
     {
-        return new PropertyPage([
+        return Page::factory([
             'template' => 'onoffice-property',
             'model' => 'onoffice-property',
-            'site' => $parent?->site(),
-            'parent' => $parent,
             'slug' => $this->slug(),
-            'num' => $this->created?->format('Ymd'),
-            'isDraft' => ! $this->isActive(),
+            'num' => $this->created()?->format('Ymd'),
+            'isDraft' => ! ($this->isActive() && $this->isPublished()),
             'content' => [
+                ...$this->values->toArray(),
                 'uuid' => $this->uuid(),
-                ...$this->toArray(),
             ],
+            ...$props,
         ]);
-    }
-
-    protected static function normalizeExtraField(mixed $value): mixed
-    {
-        return match (true) {
-            is_int($value), is_float($value) => $value == 0 ? null : $value,
-            is_string($value) => preg_match('/^0+(\.0+)?$/', $value) === 1 ? null : $value,
-            default => $value,
-        };
     }
 }

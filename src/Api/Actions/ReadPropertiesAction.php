@@ -6,11 +6,12 @@ use Hks\OnOffice\Api\Action;
 use Hks\OnOffice\Api\Concerns\HasFields;
 use Hks\OnOffice\Api\Concerns\HasFilters;
 use Hks\OnOffice\Api\Concerns\HasPagination;
+use Hks\OnOffice\Api\Contracts\PaginatableAction;
 use Hks\OnOffice\Api\Response;
 use Hks\OnOffice\Data\Property;
-use Hks\OnOffice\Data\PropertyCollection;
+use Hks\OnOffice\Data\Properties;
 
-class ReadPropertiesAction extends Action
+class ReadPropertiesAction extends Action implements PaginatableAction
 {
     use HasFields;
     use HasFilters;
@@ -25,9 +26,9 @@ class ReadPropertiesAction extends Action
         ];
     }
 
-    public function createFromResponse(Response $response): PropertyCollection
+    public function createFromResponse(Response $response): Properties
     {
-        return new PropertyCollection(array_map(
+        return new Properties(array_map(
             callback: fn (array $record) => Property::fromArray($record['elements']),
             array: $response->records(),
         ));

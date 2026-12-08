@@ -8,7 +8,7 @@ use Kirby\Toolkit\Collection;
 /**
  * @extends Collection<PropertyImage>
  */
-class PropertyImageCollection extends Collection
+class PropertyImages extends Collection
 {
     public function findByType(string|PropertyImageType $type): ?PropertyImage
     {

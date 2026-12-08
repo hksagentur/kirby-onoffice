@@ -8,8 +8,13 @@ use Kirby\Toolkit\Collection;
 /**
  * @extends Collection<PropertyFile>
  */
-class PropertyFileCollection extends Collection
+class PropertyFiles extends Collection
 {
+    public function published(): static
+    {
+        return $this->filter(fn (PropertyFile $file) => $file->isPublished());
+    }
+
     public function documents(): static
     {
         return $this->filter(fn (PropertyFile $file) => $file->isDocument());

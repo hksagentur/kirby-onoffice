@@ -31,28 +31,65 @@ The plugin reads the API credentials from the environment:
 ONOFFICE_API_KEY=…
 ONOFFICE_API_SECRET=…
 ONOFFICE_API_VERSION=latest
+ONOFFICE_API_LANGUAGE=DEU
 ```
 
 The fields in the section `onoffice-options` of the properties page override them. Without credentials the plugin sends no request and the page has no children.
 
 ### Fields
 
-The API answers with the fields listed in the option `api.fields`, separately for the list (`properties`) and a single property (`property`). Add the fields your templates show:
+The API answers with the fields listed in the option `api.fields`. The plugin fetches all properties with one list request (in batches of 500, onOffice's maximum), so the list carries every field a page has: add the fields your templates show, the detail page's as well as the listings'; the plugin always requests the fields the pages read themselves (ID, object number, title, status, publication and creation date). The properties page reads the option in `additionalFields()` and joins it with `requiredFields()` in `requestedFields()`, the list each request sends. A site model for `onoffice-properties` can extend `requiredFields()` with the fields its own methods read, or replace `additionalFields()` to take the list from somewhere else, without repeating the required fields:
 
 ```php
 return [
     'hksagentur.onoffice' => [
         'api' => [
-            'fields' => [
-                'property' => ['Id', 'objekttitel', 'kaufpreis', 'wohnflaeche', /* … */],
-                'properties' => ['Id', 'objekttitel', /* … */],
-            ],
+            'fields' => ['Id', 'objekttitel', 'kaufpreis', 'wohnflaeche', /* … */],
         ],
     ],
 ];
 ```
 
-Fields that aren't part of the page's content are available through `$property->data('kaufpreis')`, or as a method call (`$property->kaufpreis()`). onOffice returns an empty number field as zero; the plugin reads such a `0` or `0.00` as empty, so `isEmpty()`, `or()` and `hasData()` work as expected (a real zero is empty as well).
+A list of your own replaces the default list rather than adding to it. Keep the fields the plugin's blueprints show if the Panel should show them: `objekttyp`, `objektart`, `objektbeschreibung`, `strasse`, `hausnummer`, `plz`, `ort`, `breitengrad`, `laengengrad` and `geaendert_am`.
+
+A property page's content holds these fields under their onOffice names, so `$property->ort()` or `$pages->filterBy('ort', 'Achim')` work as with any Kirby page. Where Kirby has a page method of the same name, Kirby's wins: `$property->status()` and `$property->id()` are the page's status and ID, so read onOffice's with `$property->content()->get('status')`. A field that wasn't requested, or is misspelt, is empty, as an unknown field is on any Kirby page; the plugin never loads fields later. One list for listing and detail pages means one cached request and no page that shows older data than another; with 35 properties and 52 fields the response is about 115 KB. With several hundred properties every request builds all pages from that response, and it is time to think about paginating the listing. onOffice returns an empty number as zero and an empty date as `0000-00-00`; the plugin reads both as empty, so `isEmpty()` and `or()` work as expected (a real zero is empty as well).
+
+`$property->zustand()` and `$property->content()->get('zustand')` return a Kirby field (`Hks\OnOffice\Cms\PropertyField`) that also knows what onOffice says about it, so `value()`, `toDate()`, `or()` and the site's field methods work as usual:
+
+| Method | Returns |
+| --- | --- |
+| `label()` | The field's name, e.g. „Zustand“ |
+| `text()` | The value as visitors read it, from the field's formatter: for select fields the labels of the values, e.g. „Erstbezug“ for `erstbezug`; „Ja“ for a yes/no field that is set; otherwise the value |
+| `definition()` | onOffice's field information (type, label, permitted values), if any |
+
+```php
+<?php foreach (['kaufpreis', 'wohnflaeche', 'zustand'] as $key) : ?>
+    <?php $field = $page->content()->get($key) ?>
+    <?php if ($field->isNotEmpty()) : ?>
+        <dt><?= $field->label()->esc() ?></dt>
+        <dd><?= $field->text()->esc() ?></dd>
+    <?php endif ?>
+<?php endforeach ?>
+```
+
+Call `text()` and `label()` on the field itself, before other field methods: these return a copy as a plain Kirby field or with an altered value (`$field->upper()->text()` looks up the wrong value). A site field method called `text`, `label`, `definition` or `formatter` is hidden on property fields.
+
+Labels come from onOffice's field information (one request per language, cached), in the language of the option `api.language` (onOffice's three-letter code, default `DEU`). The translations `hksagentur.onoffice.fields.{field}` and `hksagentur.onoffice.values.{field}.{value}` override them, for wording that suits visitors better than the CRM's. Yes/no fields read `hksagentur.onoffice.values.{field}.true`, then `hksagentur.onoffice.values.boolean.true` („Ja“); a no arrives as zero and is empty, like any other zero. A site without languages translates in English („Yes“), as Kirby does there; a site plugin can set the key under `translations.en`.
+
+`text()` asks a formatter (`Hks\OnOffice\Cms\Contracts\Formatter`, one method `format(PropertyField $field): ?string`). The option `formatters` names one per type in onOffice: yes/no and select fields have one by default, and a site adds or replaces types in its config (`'hksagentur.onoffice.formatters' => ['date' => DateFormatter::class]` keeps the defaults; `null` turns one off). A page model names its own for single fields in `fieldFormatters()`, as Laravel models name their casts, and these win. The package doesn't format numbers or dates, since that depends on the site's language and units:
+
+```php
+class OnOfficePropertyPage extends \Hks\OnOffice\Cms\PropertyPage
+{
+    public function fieldFormatters(): array
+    {
+        return [
+            'kaufpreis' => PriceFormatter::class,
+            'wohnflaeche' => new AreaFormatter(unit: 'm²'),
+        ];
+    }
+}
+```
 
 ### Property pages
 
@@ -60,13 +97,15 @@ A property page offers these methods in addition to its fields:
 
 | Method | Returns |
 | --- | --- |
-| `marketingStatus()` | `PropertyMarketingStatus::Available`, `Reserved` or `Sold`, from `reserviert` and `verkauft` (sold wins); `isAvailable()` tells whether to show it |
+| `title()` | The field `objekttitel` |
+| `onOfficeId()` | The property's ID in onOffice |
+| `fieldDefinitions()` | See above |
 | `images()`, `coverImage()` | The property's images as virtual files |
-| `documents()` | The property's documents, only if the site serves them (see below) |
+| `documents()` | The property's documents released for the website (see below) |
 
-A page is built from the API's data object with `Property::toPage($propertiesPage)`, its images and documents with `toFile($propertyPage)` on `PropertyImage` and `PropertyFile`. The slug joins title and object number, the UUIDs derive from the onOffice IDs (`page://onoffice-property-{id}`, `file://onoffice-image-{id}`, `file://onoffice-file-{id}`), so they stay valid across requests. Each model creates its children through a protected pair of factory methods, `newPage()`/`newPages()` on `PropertiesPage` and `newFile()`/`newFiles()` on `PropertyPage`; a model of your own can override them, for example to return a subclass of `Pages` or `Files` with methods of its own.
+A page is built from the API's data object with `Property::toPage(['parent' => $propertiesPage])`, as the model registered for `onoffice-property`: a site model in `site/models/onoffice-property.php` that extends `PropertyPage` takes its place, its images and documents with `toFile(['parent' => $propertyPage])` on `PropertyImage` and `PropertyFile`. Both take Kirby's props, which override the defaults; a property page also takes `images`, its `PropertyImages`, so the properties page fetches the images of all properties with one request (277 images of 35 properties are about 80 KB) instead of one per page. The slug joins title and object number, the UUIDs derive from the onOffice IDs (`page://onoffice-property-{id}`, `file://onoffice-image-{id}`, `file://onoffice-file-{id}`), so they stay valid across requests. Each model creates its children through a protected pair of factory methods, `newPage()`/`newPages()` on `PropertiesPage` and `newFile()`/`newFiles()` on `PropertyPage`; a model of your own can override them, for example to return a subclass of `Pages` or `Files` with methods of its own.
 
-Labels come from the translations `hksagentur.onoffice.propertyMarketingStatus.*` and `hksagentur.onoffice.propertyImageType.*`. The translations `hksagentur.onoffice.values.{field}.{value}` name the values of some select fields (`zustand`, `heizungsart` …) for templates to use. Override or extend them in the site's language files.
+Image types take their labels from the translations `hksagentur.onoffice.propertyImageType.*`.
 
 ### Listing text
 
@@ -118,23 +157,15 @@ onOffice can't crop. A thumb with only a width, or with `crop`, asks for a box t
 onOffice doesn't report the size of an image and doesn't upscale: asked for a larger box than it stores, it delivers the stored resolution. The plugin finds that size by requesting the image unscaled (`ImageUrl::unscaled()`) and reading only its first bytes (`Hks\OnOffice\Http\RemoteImage`).
 
 > [!NOTE]
-> Unlike with a Kirby file, the first call of `width()`, `height()`, `ratio()`, `orientation()` or `dimensions()` on an image sends requests to onOffice: one for each image of the property that has no size yet, in parallel, with a timeout of 5 seconds. The sizes are cached for good in the plugin cache `images`, since an image that changes gets a new URL, so a page pays this once per new image. An image that can't be measured has 0 × 0 and is tried again on the next request. Methods that only build URLs, such as `url()`, `resize()` or `srcset()`, send no requests.
+> Unlike with a Kirby file, the first call of `width()`, `height()`, `ratio()`, `orientation()` or `dimensions()` on an image sends requests to onOffice: one for each image of the property that has no size yet, in parallel, with a timeout of 5 seconds. The sizes are cached for good in the plugin cache `images`, since an image that changes gets a new URL, so a page pays this once per new image. An image that can't be measured has 0 × 0 and is tried again on the next request. Methods that only build URLs, such as `url()`, `resize()` or `srcset()`, send no requests; a thumb measures the original only when its own size is asked for (`$image->resize(960)->width()`).
 
 Documents are `PropertyFile`s without a size. `PropertyImage` extends `PropertyFile`, so both pass `instanceof PropertyFile`; ask `type() === 'image'` to tell them apart, as with Kirby's own files.
 
-Other remote images get the same size handling from `VirtualImage`, or from the trait `IsVirtualImage` on a file class of your own: the first call of a size method reads the start of the image at `originalUrl()` and caches its size in the plugin cache `images`. `originalUrl()` is `url()` unless a class overrides it, as `PropertyImage` does with the URL that asks onOffice for the stored size.
+Other remote images get the same size handling from the trait `IsVirtualImage` on a file class of your own: the first call of a size method reads the start of the image at `originalUrl()` and caches its size in the plugin cache `images`. `originalUrl()` is `url()` unless a class overrides it, as `PropertyImage` does with the URL that asks onOffice for the stored size.
 
 ### Documents
 
-onOffice keeps internal documents, such as calculations, next to the public ones and addresses them by sequential IDs. The plugin therefore serves no documents by default. To serve them at `/onoffice/property/{id}/file/{file}.{extension}`, enable the option `files`:
-
-```php
-return [
-    'hksagentur.onoffice' => [
-        'files' => true,
-    ],
-];
-```
+onOffice keeps internal documents, such as calculations, next to the public ones and addresses them by sequential IDs. Its API returns every file of a property, whatever publication status the request asks for; only the flag `ispublishedonhomepage` tells which ones are released for the website. `documents()` and the route that serves files at `/onoffice/property/{id}/file/{file}.{extension}` therefore offer only the released ones (`PropertyFiles::published()`), and only for properties that aren't drafts. The route looks the file up in that cached list first and answers unknown IDs with a 404, without asking the API; a download then asks the API for the file and caches the answer, its content included, like every other.
 
 ### Cache
 

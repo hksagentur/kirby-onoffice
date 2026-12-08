@@ -9,19 +9,20 @@ use Kirby\Cms\File;
 use Kirby\Cms\Files;
 use Kirby\Cms\FileVersion;
 use Kirby\Filesystem\Asset;
+use Kirby\Image\Dimensions;
 
 class PropertyImage extends PropertyFile
 {
     use IsVirtualImage;
 
-    public function root(): ?string
-    {
-        return ImageUrl::of($this)->path();
-    }
-
     public function originalUrl(): string
     {
         return ImageUrl::of($this)->unscaled()->toString();
+    }
+
+    public function root(): ?string
+    {
+        return ImageUrl::of($this)->path();
     }
 
     public function thumb(array|string|null $options = null): FileVersion|File|Asset
@@ -48,6 +49,10 @@ class PropertyImage extends PropertyFile
             'url' => ImageUrl::of($this)->fit($width, $height)->toString(),
             'original' => $this,
             'modifications' => $options,
+            'dimensions' => fn () => (new Dimensions(
+                $this->width(),
+                $this->height(),
+            ))->resize($width, $height),
         ]);
     }
 

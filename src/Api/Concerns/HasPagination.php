@@ -2,11 +2,12 @@
 
 namespace Hks\OnOffice\Api\Concerns;
 
+use Hks\OnOffice\Api\Contracts\PaginatableAction;
+
 trait HasPagination
 {
     public const DEFAULT_OFFSET = 0;
     public const DEFAULT_LIMIT = 20;
-    public const MAX_LIMIT = 500;
 
     protected int $offset = self::DEFAULT_OFFSET;
     protected int $limit = self::DEFAULT_LIMIT;
@@ -20,7 +21,7 @@ trait HasPagination
 
     public function limit(int $limit): static
     {
-        $this->limit = $limit;
+        $this->limit = min($limit, PaginatableAction::MAX_LIMIT);
 
         return $this;
     }

@@ -2,12 +2,11 @@
 
 namespace Hks\OnOffice\Data;
 
-use Hks\OnOffice\Cms\PropertyFile as PropertyFileFile;
-use Hks\OnOffice\Cms\PropertyPage;
-use Kirby\Cms\Url;
+use Hks\OnOffice\Cms\PropertyFile as PropertyFileModel;
 use Kirby\Filesystem\F;
 use Kirby\Http\Response;
 use Kirby\Toolkit\Date;
+use Kirby\Toolkit\Str;
 
 readonly class PropertyFile extends DataObject
 {
@@ -19,6 +18,7 @@ readonly class PropertyFile extends DataObject
         public int $filesize,
         public ?string $content = null,
         public ?int $position = null,
+        public bool $published = false,
         public ?Date $modified = null,
     ) {
     }
@@ -33,8 +33,14 @@ readonly class PropertyFile extends DataObject
             filesize: (int) ($data['fileSize'] ?? $data['filesize']),
             content: $data['content'] ?? null,
             position: isset($data['position']) ? (int) $data['position'] : null,
+            published: Str::toType($data['ispublishedonhomepage'] ?? '0', 'bool'),
             modified: isset($data['modified']) ? new Date((int) $data['modified']) : null,
         );
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->published;
     }
 
     public function isImage(): bool
@@ -95,19 +101,19 @@ readonly class PropertyFile extends DataObject
         ];
     }
 
-    public function toFile(?PropertyPage $parent = null): PropertyFileFile
+    public function toFile(array $props = []): PropertyFileModel
     {
-        return new PropertyFileFile([
+        return new PropertyFileModel([
             'template' => 'onoffice-property-file',
+            'onOfficeId' => $this->id,
             'filename' => $this->filename(),
-            'filesize' => $this->filesize,
-            'url' => Url::to("onoffice/property/{$parent->onOfficeId()}/file/{$this->id}.{$this->extension()}"),
-            'parent' => $parent,
+            'filesize' => $this->size(),
             'modified' => $this->modified?->getTimestamp(),
             'content' => [
                 'uuid' => $this->uuid(),
                 ...$this->toArray(),
             ],
+            ...$props,
         ]);
     }
 
