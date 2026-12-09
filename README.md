@@ -108,6 +108,8 @@ A page is built from the API's data object with `Property::toPage(['parent' => $
 
 Image types take their labels from the translations `hksagentur.onoffice.propertyImageType.*`.
 
+The collection `onoffice/properties` holds the published properties of all published properties pages, in the order onOffice returns them: `$kirby->collection('onoffice/properties')`; sort it in your site as you need. If the request to onOffice fails, it is empty, so a page that lists properties still renders; in debug mode the error is thrown. It replaces the collection `properties` of 0.3, which looked through every page of the site for properties; it finds the properties pages through `$site->index()` and only reads their children.
+
 ### Listing text
 
 Agents mark up property listings by convention. Neither onOffice nor the portals document it:

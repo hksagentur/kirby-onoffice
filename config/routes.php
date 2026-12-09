@@ -9,10 +9,7 @@ return fn (App $kirby) => [
         'method' => 'GET',
         'action' => function (string $propertyId, string $fileId) use ($kirby): Response|false {
             /** @var \Hks\OnOffice\Cms\PropertyPage|null $page */
-            $page = $kirby->site()
-                ->index()
-                ->template('onoffice-property')
-                ->findBy('onOfficeId', $propertyId);
+            $page = $kirby->collection('onoffice/properties')->findBy('onOfficeId', $propertyId);
 
             if (! $page) {
                 return false;
