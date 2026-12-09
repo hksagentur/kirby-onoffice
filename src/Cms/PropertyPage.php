@@ -2,6 +2,7 @@
 
 namespace Hks\OnOffice\Cms;
 
+use Closure;
 use Hks\OnOffice\Api\Actions\GetPropertyFilesAction;
 use Hks\OnOffice\Api\Actions\GetPropertyImagesAction;
 use Hks\OnOffice\Api\Actions\ReadPropertyAction;
@@ -66,7 +67,7 @@ class PropertyPage extends VirtualPage
     }
 
     /**
-     * @return array<string, class-string<Formatter>|Formatter>
+     * @return array<string, class-string<Formatter>|Formatter|Closure(PropertyField): ?string>
      */
     public function fieldFormatters(): array
     {

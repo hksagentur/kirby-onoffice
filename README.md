@@ -76,7 +76,7 @@ Call `text()` and `label()` on the field itself, before other field methods: the
 
 Labels come from onOffice's field information (one request per language, cached), in the language of the option `api.language` (onOffice's three-letter code, default `DEU`). The translations `hksagentur.onoffice.fields.{field}` and `hksagentur.onoffice.values.{field}.{value}` override them, for wording that suits visitors better than the CRM's. Yes/no fields read `hksagentur.onoffice.values.{field}.true`, then `hksagentur.onoffice.values.boolean.true` („Ja“); a no arrives as zero and is empty, like any other zero. A site without languages translates in English („Yes“), as Kirby does there; a site plugin can set the key under `translations.en`.
 
-`text()` asks a formatter (`Hks\OnOffice\Cms\Contracts\Formatter`, one method `format(PropertyField $field): ?string`). The option `formatters` names one per type in onOffice: yes/no and select fields have one by default, and a site adds or replaces types in its config (`'hksagentur.onoffice.formatters' => ['date' => DateFormatter::class]` keeps the defaults; `null` turns one off). A page model names its own for single fields in `fieldFormatters()`, as Laravel models name their casts, and these win. The package doesn't format numbers or dates, since that depends on the site's language and units:
+`text()` asks a formatter (`Hks\OnOffice\Cms\Contracts\Formatter`, one method `format(PropertyField $field): ?string`, or a closure with the same signature). The option `formatters` names one per type in onOffice: yes/no and select fields have one by default, and a site adds or replaces types in its config (`'hksagentur.onoffice.formatters' => ['date' => DateFormatter::class]` keeps the defaults; `null` turns one off). A page model names its own for single fields in `fieldFormatters()`, as Laravel models name their casts, and these win. The package doesn't format numbers or dates, since that depends on the site's language and units:
 
 ```php
 class OnOfficePropertyPage extends \Hks\OnOffice\Cms\PropertyPage
@@ -86,6 +86,7 @@ class OnOfficePropertyPage extends \Hks\OnOffice\Cms\PropertyPage
         return [
             'kaufpreis' => PriceFormatter::class,
             'wohnflaeche' => new AreaFormatter(unit: 'm²'),
+            'kaltmiete' => fn (PropertyField $field) => sprintf('%d € im Monat', $field->toInt()),
         ];
     }
 }

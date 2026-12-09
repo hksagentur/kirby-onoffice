@@ -2,7 +2,9 @@
 
 namespace Hks\OnOffice\Cms;
 
+use Closure;
 use Hks\OnOffice\Cms\Contracts\Formatter;
+use Hks\OnOffice\Cms\Formatters\CallbackFormatter;
 use Hks\OnOffice\Data\FieldDefinition;
 use Kirby\Content\Field;
 use Kirby\Toolkit\A;
@@ -61,11 +63,11 @@ class PropertyField extends Field
         $formatter = $this->formatterByKey($this->key())
             ?? $this->formatterByType($this->definition()?->type());
 
-        if (is_string($formatter)) {
-            return new $formatter();
-        }
-
-        return $formatter;
+        return match (true) {
+            $formatter instanceof Closure => new CallbackFormatter($formatter),
+            is_string($formatter) => new $formatter(),
+            default => $formatter,
+        };
     }
 
     public function or(mixed $fallback = null): static
@@ -77,7 +79,7 @@ class PropertyField extends Field
         return parent::or($fallback);
     }
 
-    protected function formatterByKey(?string $key): Formatter|string|null
+    protected function formatterByKey(?string $key): Formatter|Closure|string|null
     {
         if (! $key) {
             return null;
@@ -88,7 +90,7 @@ class PropertyField extends Field
         return $formatters[$key] ?? null;
     }
 
-    protected function formatterByType(?string $type): Formatter|string|null
+    protected function formatterByType(?string $type): Formatter|Closure|string|null
     {
         if (! $type) {
             return null;
