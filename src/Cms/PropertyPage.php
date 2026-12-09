@@ -10,6 +10,7 @@ use Hks\OnOffice\Data\FieldDefinition;
 use Hks\OnOffice\Data\FieldDefinitions;
 use Hks\OnOffice\Data\Property;
 use Hks\OnOffice\Data\PropertyFile as PropertyFileData;
+use Hks\OnOffice\Data\PropertyFileType;
 use Hks\OnOffice\Data\PropertyFiles;
 use Hks\OnOffice\Data\PropertyImage as PropertyImageData;
 use Hks\OnOffice\Data\PropertyImages;
@@ -23,6 +24,7 @@ use Kirby\Toolkit\Collection;
 class PropertyPage extends VirtualPage
 {
     protected ?Files $documents = null;
+
     protected ?Files $images = null;
     protected ?Files $coverImages = null;
 
@@ -111,6 +113,11 @@ class PropertyPage extends VirtualPage
                 fn (PropertyFileData $file) => $file->toFile(['parent' => $this])
             )->sortByPosition(),
         );
+    }
+
+    public function expose(): ?File
+    {
+        return $this->documents()->findBy('propertyFileType', PropertyFileType::Expose->value());
     }
 
     public function files(): Files

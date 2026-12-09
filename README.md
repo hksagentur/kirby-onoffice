@@ -102,6 +102,7 @@ A property page offers these methods in addition to its fields:
 | `fieldDefinitions()` | See above |
 | `images()`, `coverImage()` | The property's images as virtual files |
 | `documents()` | The property's documents released for the website (see below) |
+| `expose()` | The first of these documents with the type „Exposé“ in onOffice, if any |
 
 A page is built from the API's data object with `Property::toPage(['parent' => $propertiesPage])`, as the model registered for `onoffice-property`: a site model in `site/models/onoffice-property.php` that extends `PropertyPage` takes its place, its images and documents with `toFile(['parent' => $propertyPage])` on `PropertyImage` and `PropertyFile`. Both take Kirby's props, which override the defaults; a property page also takes `images`, its `PropertyImages`, so the properties page fetches the images of all properties with one request (277 images of 35 properties are about 80 KB) instead of one per page. The slug joins title and object number, the UUIDs derive from the onOffice IDs (`page://onoffice-property-{id}`, `file://onoffice-image-{id}`, `file://onoffice-file-{id}`), so they stay valid across requests. Each model creates its children through a protected pair of factory methods, `newPage()`/`newPages()` on `PropertiesPage` and `newFile()`/`newFiles()` on `PropertyPage`; a model of your own can override them, for example to return a subclass of `Pages` or `Files` with methods of its own.
 
